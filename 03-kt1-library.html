@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Библиотека</title>
+  <style>
+    body { font-family: sans-serif; max-width: 700px; margin: 30px auto; }
+    form { display: flex; gap: 8px; margin-bottom: 12px; }
+    input { padding: 6px; }
+    li { margin: 6px 0; }
+    .borrowed { color: #999; text-decoration: line-through; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Библиотека</h1>
+
+  <form id="add-form">
+    <input id="title" placeholder="Название" required>
+    <input id="author" placeholder="Автор" required>
+    <button>Добавить</button>
+  </form>
+
+  <input id="search" placeholder="Поиск по названию">
+  <label><input type="checkbox" id="only-available"> только доступные</label>
+
+  <ul id="books"></ul>
+  <h3>Книг по авторам</h3>
+  <ul id="stats"></ul>
+
+  <script>
+    class Book {
+      constructor(title, author) {
+        this.title = title;
+        this.author = author;
+        this.isBorrowed = false;
+      }
+
+      toggleBorrowStatus() {
+        this.isBorrowed = !this.isBorrowed;
+      }
+    }
+
+    class Library {
+      constructor() {
+        this.books = [];
+      }
+
+      addBook(book) {
+        this.books.push(book);
+      }
+
+      removeBook(title) {
+        this.books = this.books.filter((b) => b.title !== title);
+      }
+
+      findBookByTitle(title) {
+        const q = title.toLowerCase();
+        return this.books.filter((b) => b.title.toLowerCase().includes(q));
+      }
+
+      getAvailableBooks() {
+        return this.books.filter((b) => !b.isBorrowed);
+      }
+
+      getStatsByAuthor() {
+        return this.books.reduce((acc, b) => {
+          acc[b.author] = (acc[b.author] || 0) + 1;
+          return acc;
+        }, {});
+      }
+    }
+
+    const library = new Library();
+    library.addBook(new Book('Война и мир', 'Толстой'));
+    library.addBook(new Book('Анна Каренина', 'Толстой'));
+    library.addBook(new Book('Преступление и наказание', 'Достоевский'));
+
+    const list = document.getElementById('books');
+    const stats = document.getElementById('stats');
+    const search = document.getElementById('search');
+    const onlyAvailable = document.getElementById('only-available');
+
+    function render() {
+      let books = library.findBookByTitle(search.value);
+      if (onlyAvailable.checked) {
+        const available = library.getAvailableBooks();
+        books = books.filter((b) => available.includes(b));
+      }
+
+      list.innerHTML = '';
+      books.forEach((book) => {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = `${book.title} — ${book.author} `;
+        if (book.isBorrowed) text.className = 'borrowed';
+
+        const toggle = document.createElement('button');
+        toggle.textContent = book.isBorrowed ? 'Вернуть' : 'Выдать';
+        toggle.onclick = () => { book.toggleBorrowStatus(); render(); };
+
+        const del = document.createElement('button');
+        del.textContent = 'Удалить';
+        del.onclick = () => { library.removeBook(book.title); render(); };
+
+        li.append(text, toggle, ' ', del);
+        list.append(li);
+      });
+
+      stats.innerHTML = '';
+      Object.entries(library.getStatsByAuthor()).forEach(([author, count]) => {
+        const li = document.createElement('li');
+        li.textContent = `${author}: ${count}`;
+        stats.append(li);
+      });
+    }
+
+    document.getElementById('add-form').onsubmit = (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title');
+      const author = document.getElementById('author');
+      library.addBook(new Book(title.value.trim(), author.value.trim()));
+      e.target.reset();
+      render();
+    };
+    search.oninput = render;
+    onlyAvailable.onchange = render;
+
+    render();
+  </script>
+</body>
+</html>
